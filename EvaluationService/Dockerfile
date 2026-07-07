@@ -2,20 +2,19 @@ FROM node:18-alpine
 
 WORKDIR /app
 
-# copy package files and install dependencies (inside container)
+# Copy package files and install dependencies
 COPY package*.json ./
-RUN npm ci
+RUN npm install
 
-# install nodemon and ts-node globally so npm run dev works
-RUN npm install -g nodemon ts-node typescript
+# Install ts-node and typescript globally to execute scripts
+RUN npm install -g ts-node typescript
 
-# copy source
-COPY . .
-
-EXPOSE 3002
-
-CMD ["npm", "run", "dev"]
-
-# install docker CLI (Alpine)
+# Install docker CLI (Alpine) so the worker can query Docker if needed
 RUN apk add --no-cache docker-cli || apk add --no-cache docker
 
+# Copy source code
+COPY . .
+
+EXPOSE 4004
+
+CMD ["npm", "start"]
