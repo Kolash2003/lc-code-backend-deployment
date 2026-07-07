@@ -21,7 +21,7 @@ function mapTestCasesWithResults(testcases: TestCases[], results: EvaluationResu
         } else if (results[index].status === "failed") {
             output.push("Error");
         } else {
-            if (results[index].output === testCase.output) {
+            if (results[index].output?.trim() === testCase.output?.trim()) {
                 output.push("AC");
             } else {
                 output.push("WA");
@@ -43,12 +43,17 @@ function determineFinalVerdict(results: string[]): string {
     return "accepted";
 }
 
-async function updateSubmissionStatus(submissionId: string, status: string, output: string[]) {
+async function updateSubmissionStatus(submissionId: string, status: string, output: string[], times: string[], memories: string[]) {
     try {
         const url = `${serverConfig.SUBMISSION_SERVICE}/submissions/${submissionId}`;
         await axios.put(url, {
             status,
-            submissionData: { status, output }
+            submissionData: { 
+                status, 
+                output,
+                time: JSON.stringify(times),
+                memory: JSON.stringify(memories)
+            }
         });
         logger.info(`Submission ${submissionId} updated to status: ${status}`);
     } catch (error) {
@@ -80,12 +85,14 @@ async function setUpEvaluationWorker() {
             console.log("testCasesResults", testCasesResults);
 
             const output = mapTestCasesWithResults(data.problem.testcases, testCasesResults);
+            const times = testCasesResults.map(r => `${(r.time || 0).toFixed(3)} s`);
+            const memories = testCasesResults.map(r => `${r.memory || 0}`);
 
             console.log("output", output);
 
             // Determine the final verdict and update SubmissionService
             const finalStatus = determineFinalVerdict(output);
-            await updateSubmissionStatus(data.submissionId, finalStatus, output);
+            await updateSubmissionStatus(data.submissionId, finalStatus, output, times, memories);
 
             return output;
 
@@ -93,7 +100,7 @@ async function setUpEvaluationWorker() {
             logger.error(`Evaluation job failed for submission ${data.submissionId}:`, error);
 
             // Mark as failed in SubmissionService so it doesn't stay pending
-            await updateSubmissionStatus(data.submissionId, "wrong_answer", []);
+            await updateSubmissionStatus(data.submissionId, "wrong_answer", [], [], []);
         }
 
     }, {

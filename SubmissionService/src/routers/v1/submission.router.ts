@@ -18,6 +18,10 @@ submissionRouter.get(
     '/problem/:problemId',
     SubmissionController.getSubmissionsByProblemId);
 
+submissionRouter.get(
+    '/user/:userId',
+    SubmissionController.getSubmissionsByUserId);
+
 submissionRouter.delete(
     '/:id',
     SubmissionController.deleteSubmissionById);

@@ -4,6 +4,7 @@ export interface ISubmissionRepository {
     create(submissionData: Partial<ISubmission>): Promise<ISubmission>;
     findById(id: string): Promise<ISubmission | null>;
     findByProblemId(problemId: string): Promise<ISubmission[]>;
+    findByUserId(userId: string): Promise<ISubmission[]>;
     deleteById(id: string): Promise<boolean>;
     updateStatus(id: string, status: SubmissionStatus, submissionData: ISubmissionData): Promise<ISubmission | null>;
 }
@@ -21,7 +22,12 @@ export class SubmissionRepository implements ISubmissionRepository {
     }
     
     async findByProblemId(problemId: string): Promise<ISubmission[]> {
-        const submissions = await Submission.find({ problemId });
+        const submissions = await Submission.find({ problemId, isSubmit: { $ne: false } }).sort({ createdAt: -1 });
+        return submissions;
+    }
+
+    async findByUserId(userId: string): Promise<ISubmission[]> {
+        const submissions = await Submission.find({ userId, isSubmit: { $ne: false } }).sort({ createdAt: -1 });
         return submissions;
     }
 

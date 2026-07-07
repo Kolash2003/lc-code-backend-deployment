@@ -20,10 +20,12 @@ export interface ISubmissionData {
 
 export interface ISubmission extends Document {
     problemId: string;
+    userId?: string;
     code: string;
     language: SubmissionLanguage;
     status: SubmissionStatus;
     submissionData: ISubmissionData;
+    isSubmit?: boolean;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -32,6 +34,10 @@ const submissionSchema = new Schema<ISubmission>({
     problemId: {
         type: String,
         required: [true, "Problem Id required for the submission"]
+    },
+    userId: {
+        type: String,
+        index: true
     },
     code: {
         type: String,
@@ -52,6 +58,10 @@ const submissionSchema = new Schema<ISubmission>({
         type: Object,
         required: true,
         default: {}
+    },
+    isSubmit: {
+        type: Boolean,
+        default: true
     }
 }, {
     timestamps: true,
@@ -66,5 +76,6 @@ const submissionSchema = new Schema<ISubmission>({
 });
 
 submissionSchema.index({ status: 1, createdAt: -1 });
+submissionSchema.index({ userId: 1, createdAt: -1 });
 
 export const Submission = model<ISubmission>("Submission", submissionSchema);

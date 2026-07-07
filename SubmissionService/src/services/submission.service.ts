@@ -9,6 +9,7 @@ export interface ISubmissionService {
     createSubmission(submissionData: Partial<ISubmission>): Promise<ISubmission>;
     getSubmissionById(id: string): Promise<ISubmission | null>;
     getSubmissionsByProblemId(problemId: string): Promise<ISubmission[]>;
+    getSubmissionsByUserId(userId: string): Promise<ISubmission[]>;
     deleteSubmissionById(id: string): Promise<boolean>;
     updateSubmissionStatus(id: string, status: SubmissionStatus, submissionData: ISubmissionData): Promise<ISubmission | null>;
 }
@@ -69,6 +70,11 @@ export class SubmissionService implements ISubmissionService {
 
     async getSubmissionsByProblemId(problemId: string): Promise<ISubmission[]> {
         const submissions = await this.submissionRepository.findByProblemId(problemId);
+        return submissions;
+    }
+
+    async getSubmissionsByUserId(userId: string): Promise<ISubmission[]> {
+        const submissions = await this.submissionRepository.findByUserId(userId);
         return submissions;
     }
 

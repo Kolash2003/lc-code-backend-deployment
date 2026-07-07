@@ -15,7 +15,7 @@ function loadEnv() {
 loadEnv();
 
 export const serverConfig: ServerConfig = {
-    PORT: Number(process.env.PORT) || 3002,
-    PROBLEM_SERVICE: process.env.PROBLEM_SERVICE || "http://localhost:3000/api/v1",
-    SUBMISSION_SERVICE: process.env.SUBMISSION_SERVICE || "http://localhost:3001/api/v1"
+    PORT: Number(process.env.PORT) || 4004,
+    PROBLEM_SERVICE: process.env.PROBLEM_SERVICE || "http://localhost:4002/api/v1",
+    SUBMISSION_SERVICE: process.env.SUBMISSION_SERVICE || "http://localhost:4003/api/v1"
 };

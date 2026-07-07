@@ -15,7 +15,7 @@ function loadEnv() {
 loadEnv();
 
 export const serverConfig: ServerConfig = {
-    PORT: Number(process.env.PORT) || 3001,
+    PORT: Number(process.env.PORT) || 4003,
     DB_URI: process.env.DB_URI || "mongodb://localhost:27017/lc_submission_db",
-    PROBLEM_SERVICE: process.env.PROBLEM_SERVICE || "http://localhost:3000/api/v1"
+    PROBLEM_SERVICE: process.env.PROBLEM_SERVICE || "http://localhost:4002/api/v1"
 };

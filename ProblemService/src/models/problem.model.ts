@@ -1,4 +1,4 @@
-import mongoose, { Document } from "mongoose";
+import mongoose, { Document, Schema } from "mongoose";
 
 export interface ITestCase {
     input: string;
@@ -13,6 +13,13 @@ export interface IProblem extends Document {
     updatedAt: Date;
     editorial?: string;
     testcases: ITestCase[];
+    tags: string[];
+    constraints?: string;
+    hints?: string;
+    examples: Record<string, any>;
+    codeSnippets: Record<string, string>;
+    referenceSolutions: Record<string, string>;
+    userId?: string;
 }
 
 const TestCaseSchema = new mongoose.Schema<ITestCase>({
@@ -58,6 +65,34 @@ const problemSchema = new mongoose.Schema<IProblem>({
     testcases: {
         type: [TestCaseSchema],
         required: [true, "Testcases are required"],
+    },
+    tags: {
+        type: [String],
+        default: []
+    },
+    constraints: {
+        type: String,
+        trim: true
+    },
+    hints: {
+        type: String,
+        trim: true
+    },
+    examples: {
+        type: Schema.Types.Mixed,
+        default: {}
+    },
+    codeSnippets: {
+        type: Schema.Types.Mixed,
+        default: {}
+    },
+    referenceSolutions: {
+        type: Schema.Types.Mixed,
+        default: {}
+    },
+    userId: {
+        type: String,
+        index: true
     }
 }, {
     timestamps: true,
@@ -73,5 +108,6 @@ const problemSchema = new mongoose.Schema<IProblem>({
 
 problemSchema.index({ title: 1 }, { unique: true });
 problemSchema.index({ difficulty: 1 });
+problemSchema.index({ tags: 1 });
 
 export const Problem = mongoose.model<IProblem>("Problem", problemSchema);

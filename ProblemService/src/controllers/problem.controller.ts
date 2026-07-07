@@ -19,7 +19,11 @@ export const ProblemController = {
 
     async createProblem(req: Request, res: Response): Promise<void> {
 
-        const problem = await problemService.createProblem(req.body);
+        const userId = req.headers["x-user-id"] as string;
+        const problem = await problemService.createProblem({
+            ...req.body,
+            userId
+        });
 
         res.status(201).json({
             message: "Problem created successfully",

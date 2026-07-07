@@ -8,7 +8,13 @@ export const CreateProblemSchema = z.object({
     testcases: z.array(z.object({
         input: z.string().min(1),
         output: z.string().min(1)
-    })).optional()
+    })).optional(),
+    tags: z.array(z.string()).optional(),
+    constraints: z.string().optional(),
+    hints: z.string().optional(),
+    examples: z.record(z.any()).optional(),
+    codeSnippets: z.record(z.string()).optional(),
+    referenceSolutions: z.record(z.string()).optional()
 });
 
 export const UpdateProblemSchema = z.object({
@@ -19,7 +25,13 @@ export const UpdateProblemSchema = z.object({
     testcases: z.array(z.object({
         input: z.string().min(1),
         output: z.string().min(1)
-    })).optional()
+    })).optional(),
+    tags: z.array(z.string()).optional(),
+    constraints: z.string().optional(),
+    hints: z.string().optional(),
+    examples: z.record(z.any()).optional(),
+    codeSnippets: z.record(z.string()).optional(),
+    referenceSolutions: z.record(z.string()).optional()
 });
 
 export const findByDifficultySchema = z.object({

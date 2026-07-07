@@ -1,193 +1,69 @@
-# LeetcodeBackend
+# LeetCode Microservices Backend
 
-This repository contains a small LeetCode-style backend split into three Node.js microservices:
+This repository contains the backend for the LeetCode clone. It is built as a Node.js/TypeScript microservices architecture with a custom authentication service, role-based access control (RBAC), and an Nginx reverse proxy gateway.
 
-- `ProblemService`
-- `SubmissionService`
-- `EvaluationService`
+## Services Architecture
 
-Together they provide problem management, submission intake, asynchronous judging, and verdict persistence.
+- **Nginx Reverse Proxy Gateway (Port `4000`)**
+  - Serves as the single entry point for all API requests from the frontend.
+  - Dynamically routes requests to the respective services.
+- **AuthService (Port `4001`)**
+  - Handles user authentication (sign-up, login) and stateful user records.
+  - Issues custom signed JSON Web Tokens (JWT) for stateless authentication.
+  - Stores data in `lc_auth_db` MongoDB.
+- **ProblemService (Port `4002`)**
+  - Manages problems, test cases, and difficulty levels.
+  - Stores data in `lc_problem_db` MongoDB.
+- **SubmissionService (Port `4003`)**
+  - Manages run and submission entries.
+  - Queues execution jobs to Redis via BullMQ.
+  - Stores data in `lc_submissions_db` MongoDB.
+- **EvaluationService (Port `4004`)**
+  - Asynchronously pulls jobs from the Redis/BullMQ `submissionQueue`.
+  - Spins up secure, sandboxed Docker containers to compile and execute user code against test cases.
+  - Measures execution time and memory usage, compiles verdicts, and updates the SubmissionService.
 
-## Architecture
+## Infrastructure
 
-### Services
+- **MongoDB**: Used for Auth, Problem, and Submission persistence.
+- **Redis**: Queue broker for BullMQ.
+- **Docker**: Used by EvaluationService to spawn isolated container runtimes for code execution (Python, C++).
+- **Nginx**: Operates as a reverse proxy gateway routing `/api/v1/auth`, `/api/v1/users`, `/api/v1/problems`, and `/api/v1/submissions`.
 
-- `ProblemService`
-  - Owns coding problems and test cases
-  - Stores data in MongoDB
-  - Sanitizes markdown content before persistence
-- `SubmissionService`
-  - Accepts user code submissions
-  - Verifies the referenced problem through `ProblemService`
-  - Stores submissions in MongoDB
-  - Publishes jobs to Redis/BullMQ
-- `EvaluationService`
-  - Consumes queued submission jobs
-  - Runs code in Docker containers
-  - Compares outputs against test cases
-  - Pushes verdicts back to `SubmissionService`
+## Local Ports Mapping
 
-### Infrastructure
+| Service | Port | Endpoint URL Prefix | Database / Queue |
+| --- | --- | --- | --- |
+| **Nginx Gateway** | `4000` | `http://localhost:4000` | Redirects to all microservices |
+| **AuthService** | `4001` | `http://localhost:4001` | MongoDB: `lc_auth_db` |
+| **ProblemService** | `4002` | `http://localhost:4002` | MongoDB: `lc_problem_db` |
+| **SubmissionService** | `4003` | `http://localhost:4003` | MongoDB: `lc_submission_db` |
+| **EvaluationService** | `4004` | `http://localhost:4004` | Redis, Docker Socket |
 
-- MongoDB
-  - One database for problems
-  - One database for submissions
-- Redis
-  - Shared queue transport between submission and evaluation services
-- Docker
-  - Sandboxed code execution in the evaluation layer
+## Getting Started
 
-## End-to-End Flow
+### Prerequisites
 
-1. A problem is created in `ProblemService`.
-2. A client submits code to `SubmissionService` with `problemId`, `code`, and `language`.
-3. `SubmissionService` fetches the problem definition from `ProblemService`.
-4. The submission is saved with status `pending`.
-5. A BullMQ job is pushed to Redis queue `submissionQueue`.
-6. `EvaluationService` consumes the job.
-7. The submitted code is run once per test case inside Docker.
-8. `EvaluationService` computes a final verdict.
-9. `EvaluationService` calls back to `SubmissionService` to update the submission record.
+- Node.js 18+
+- MongoDB and Redis running locally
+- Docker running locally
+- Nginx installed locally
 
-## Repository Layout
+### Setup Steps
 
-```text
-.
-├── ProblemService
-├── SubmissionService
-└── EvaluationService
-```
+1. Install dependencies for all services:
+   ```bash
+   cd AuthService && npm install
+   cd ../ProblemService && npm install
+   cd ../SubmissionService && npm install
+   cd ../EvaluationService && npm install
+   ```
 
-Each service is independently installable and runnable.
+2. Configure environment variables (`.env`) in each service directory (templates can be found in each service's README).
 
-## Ports and Defaults
+3. Set up Nginx configuration to direct requests to the microservices at port `4000`.
 
-| Service | Default Port | Key Dependencies |
-| --- | --- | --- |
-| `ProblemService` | `3000` | MongoDB |
-| `SubmissionService` | `3001` | MongoDB, Redis, ProblemService |
-| `EvaluationService` | `3002` | Redis, Docker, SubmissionService |
-
-## Suggested Local Startup Order
-
-1. Start MongoDB
-2. Start Redis
-3. Start `ProblemService`
-4. Start `SubmissionService`
-5. Start `EvaluationService`
-
-## Minimal Local Setup
-
-Install dependencies inside each service:
-
-```bash
-cd ProblemService && npm install
-cd ../SubmissionService && npm install
-cd ../EvaluationService && npm install
-```
-
-Create `.env` files for each service using the defaults documented in the service-specific README files.
-
-Run the services in separate terminals:
-
-```bash
-cd ProblemService && npm run dev
-cd SubmissionService && npm run dev
-cd EvaluationService && npm run dev
-```
-
-## Service Documentation
-
-- [ProblemService README](./ProblemService/README.md)
-- [SubmissionService README](./SubmissionService/README.md)
-- [EvaluationService README](./EvaluationService/README.md)
-
-## API Summary
-
-### ProblemService
-
-- `POST /api/v1/problems`
-- `GET /api/v1/problems`
-- `GET /api/v1/problems/:id`
-- `PUT /api/v1/problems/:id`
-- `DELETE /api/v1/problems/:id`
-- `GET /api/v1/problems/difficulty/:difficulty`
-- `GET /api/v1/problems/search/:query`
-
-### SubmissionService
-
-- `POST /api/v1/submissions`
-- `GET /api/v1/submissions/:id`
-- `GET /api/v1/submissions/problem/:problemId`
-- `PUT /api/v1/submissions/:id`
-- `DELETE /api/v1/submissions/:id`
-
-### EvaluationService
-
-- `GET /api/v1/ping`
-- `GET /api/v1/ping/health`
-
-## Cross-Service Contracts
-
-### Submission job payload
-
-`SubmissionService` publishes jobs shaped like:
-
-```json
-{
-  "submissionId": "string",
-  "problem": {
-    "id": "string",
-    "title": "string",
-    "description": "string",
-    "difficulty": "easy",
-    "editorial": "string",
-    "testcases": [
-      {
-        "input": "string",
-        "output": "string"
-      }
-    ]
-  },
-  "code": "string",
-  "language": "python"
-}
-```
-
-### Submission update callback
-
-`EvaluationService` updates `SubmissionService` with:
-
-```json
-{
-  "status": "accepted",
-  "submissionData": {
-    "status": "accepted",
-    "output": ["AC", "AC"]
-  }
-}
-```
-
-## Logging and Traceability
-
-All three services:
-
-- generate a correlation ID per request
-- use `AsyncLocalStorage` to make it available to logs
-- write logs to console and rotating log files under `logs/`
-
-## Current Gaps and Caveats
-
-- There is no shared root-level orchestration for all services; only `EvaluationService` includes a `docker-compose.yml`.
-- `ProblemService` and `SubmissionService` each expose an empty `/api/v2` router.
-- `ProblemService` search routing and `SubmissionService` problem-filter routing have parameter mismatches in controller usage.
-- `EvaluationService` is configured for both Python and C++, but startup image pre-pull currently covers Python only.
-- No automated tests are present in the repository at the moment.
-
-## Notes for Future Improvement
-
-1. Add a root `docker-compose.yml` for MongoDB, Redis, and all three services.
-2. Normalize environment variable names, especially `DB_URL` vs `DB_URI`.
-3. Fix route/controller mismatches and validate all update endpoints.
-4. Add integration tests for the full submission-to-verdict flow.
-5. Harden code execution input handling beyond shell `echo` injection.
+4. Start Nginx, and start the services in their respective directories:
+   ```bash
+   npm run dev
+   ```

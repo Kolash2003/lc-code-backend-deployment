@@ -24,4 +24,6 @@ export interface EvaluationJob {
 export interface EvaluationResult {
     status: "success" | "failed" | "time_limit_exceeded";
     output: string;
+    time?: number;
+    memory?: number;
 }

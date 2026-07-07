@@ -8,7 +8,11 @@ const submissionService = new SubmissionService(submissionRepository);
 
 export const SubmissionController = {
     async createSubmission(req: Request, res: Response): Promise<void> {
-        const submission = await submissionService.createSubmission(req.body);
+        const userId = req.headers["x-user-id"] as string;
+        const submission = await submissionService.createSubmission({
+            ...req.body,
+            userId
+        });
 
         res.status(201).json({
             message: "Submission created succesfully",
@@ -33,6 +37,17 @@ export const SubmissionController = {
         res.status(200).json({
             message: "Submissions fetched successfully",
             data: submission,
+            success: true
+        });
+    },
+
+    async getSubmissionsByUserId(req: Request, res: Response): Promise<void> {
+        const userId = req.params.userId || req.headers["x-user-id"] as string;
+        const submissions = await submissionService.getSubmissionsByUserId(userId);
+
+        res.status(200).json({
+            message: "Submissions fetched successfully",
+            data: submissions,
             success: true
         });
     },

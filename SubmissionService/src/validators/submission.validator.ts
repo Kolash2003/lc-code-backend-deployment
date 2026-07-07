@@ -8,7 +8,8 @@ export const createSubmissionSchema = z.object({
     code: z.string().min(1, "Code is required"),
     language: z.nativeEnum(SubmissionLanguage, {
         errorMap: () => ({ message: "Language must be either 'cpp' or 'python'" })
-    })
+    }),
+    isSubmit: z.boolean().optional()
 });
 
 // Schema for updating submission status
