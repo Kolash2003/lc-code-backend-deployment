@@ -33,6 +33,13 @@ export const validateAuthRequest = (req: Request, res: Response) => {
         const token = authHeader.split(" ")[1];
         const decoded = jwt.verify(token, serverConfig.JWT_SECRET) as JwtPayload;
 
+        // Enforce RBAC: only users with 'admin' role can modify problems (POST, PUT, DELETE)
+        if (originalMethod !== "GET" && originalUri.includes("/api/v1/problems") && decoded.role !== "admin") {
+            logger.warn(`Auth validation failed: User ${decoded.userId} with role ${decoded.role} attempted unauthorized problem write`);
+            res.status(403).json({ message: "Admin access required" });
+            return;
+        }
+
         // Set response headers for Nginx to forward to downstream services
         res.setHeader("X-User-Id", decoded.userId);
         res.setHeader("X-User-Role", decoded.role);
