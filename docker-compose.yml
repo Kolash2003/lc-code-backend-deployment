@@ -1,0 +1,119 @@
+version: '3.9'
+
+services:
+  # Database for storing user details, problems, and submissions
+  mongodb:
+    image: mongo:6.0
+    container_name: leetcode-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - leetcode-network
+
+  # Redis acting as the queue broker for code evaluation
+  redis:
+    image: redis:7-alpine
+    container_name: leetcode-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - leetcode-network
+
+  # User Authentication Service
+  auth-service:
+    build:
+      context: ./AuthService
+      dockerfile: Dockerfile
+    container_name: auth-service
+    ports:
+      - "4001:4001"
+    environment:
+      - PORT=4001
+      - DB_URI=mongodb://mongodb:27017/lc_auth_db
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      - JWT_EXPIRES_IN=7d
+    depends_on:
+      - mongodb
+    networks:
+      - leetcode-network
+
+  # Problem Management Service
+  problem-service:
+    build:
+      context: ./ProblemService
+      dockerfile: Dockerfile
+    container_name: problem-service
+    ports:
+      - "4002:4002"
+    environment:
+      - PORT=4002
+      - DB_URL=mongodb://mongodb:27017/lc_problem_db
+    depends_on:
+      - mongodb
+    networks:
+      - leetcode-network
+
+  # Submissions Tracker Service
+  submission-service:
+    build:
+      context: ./SubmissionService
+      dockerfile: Dockerfile
+    container_name: submission-service
+    ports:
+      - "4003:4003"
+    environment:
+      - PORT=4003
+      - DB_URI=mongodb://mongodb:27017/lc_submission_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PROBLEM_SERVICE=http://problem-service:4002/api/v1
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - leetcode-network
+
+  # Evaluation Service (Spawns sandboxed code environments)
+  evaluation-service:
+    build:
+      context: ./EvaluationService
+      dockerfile: Dockerfile
+    container_name: evaluation-service
+    ports:
+      - "4004:4004"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock # Access to Host Docker Daemon
+    environment:
+      - PORT=4004
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PROBLEM_SERVICE=http://problem-service:4002/api/v1
+      - SUBMISSION_SERVICE=http://submission-service:4003/api/v1
+    depends_on:
+      - redis
+    networks:
+      - leetcode-network
+
+  # API Gateway Nginx
+  nginx-gateway:
+    image: nginx:1.25-alpine
+    container_name: nginx-gateway
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./nginx/nginx.docker.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth-service
+      - problem-service
+      - submission-service
+    networks:
+      - leetcode-network
+
+volumes:
+  mongo-data:
+
+networks:
+  leetcode-network:
+    driver: bridge
