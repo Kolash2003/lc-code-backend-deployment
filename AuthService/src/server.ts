@@ -31,12 +31,12 @@ app.use(genericErrorHandler);
 
 // Start server
 const startServer = async () => {
+    app.listen(serverConfig.PORT, () => {
+        logger.info(`AuthService is running on port ${serverConfig.PORT}`);
+    });
+
     try {
         await connectDB();
-
-        app.listen(serverConfig.PORT, () => {
-            logger.info(`AuthService is running on port ${serverConfig.PORT}`);
-        });
     } catch (error) {
         logger.error("Failed to start AuthService", error);
         process.exit(1);

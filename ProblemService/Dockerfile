@@ -1,17 +1,26 @@
-FROM node:18-alpine
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files and install dependencies
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
-# Install ts-node and typescript globally to execute scripts
-RUN npm install -g ts-node typescript
+COPY tsconfig.json ./
+COPY src ./src
 
-# Copy source code
-COPY . .
+RUN npx tsc
+
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+COPY --from=builder /app/dist ./dist
 
 EXPOSE 4002
 
-CMD ["npm", "start"]
+CMD ["node", "dist/server.js"]

@@ -1,4 +1,3 @@
-import { marked } from "marked";
 import logger from "../config/logger.config";
 import sanitizeHtml from "sanitize-html";
 import TurndownService from "turndown"
@@ -11,6 +10,9 @@ export async function sanitizeMarkdown(markdown: string): Promise<string> {
     }
     // use trycatch as these packages somtimes throw exceptions
     try {
+        // marked is ESM-only, so use dynamic import for CommonJS compatibility
+        const { marked } = await import("marked");
+
         // 1. Convert String/Markdown to HTML using marked
         const convertedHTML = await marked.parse(markdown);
 
